@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>ESPOIR SHOP PRO</title>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<style>
+body{font-family:Arial;text-align:center;background:#f4f4f4;}
+h1{background:#28a745;color:white;padding:15px;}
+#reader{width:300px;margin:auto;}
+button{padding:10px 20px;margin:10px;font-size:16px;}
+#liste{margin-top:20px;}
+</style>
+</head>
+
+<body>
+
+<h1>ESPOIR SHOP PRO</h1>
+
+<div id="reader"></div>
+
+<div id="liste"></div>
+<h2 id="total">Total : 0$</h2>
+
+<button onclick="simulerPaiement()">Payer (Airtel Money)</button>
+
+<script>
+
+let produits = {
+    "12345": {nom:"Savon", prix:2.5},
+    "67890": {nom:"Pain", prix:1.0},
+    "11111": {nom:"Lait", prix:3.0}
+};
+
+let total = 0;
+let panier = [];
+
+function onScanSuccess(decodedText) {
+
+    if(produits[decodedText]){
+        let produit = produits[decodedText];
+        total += produit.prix;
+        panier.push(produit);
+
+        document.getElementById("liste").innerHTML += 
+            produit.nom + " - " + produit.prix + "$<br>";
+
+        document.getElementById("total").innerHTML = "Total : " + total + "$";
+    }else{
+        alert("Produit non trouvé");
+    }
+}
+
+let html5QrcodeScanner = new Html5QrcodeScanner(
+    "reader", { fps: 10, qrbox: 250 });
+
+html5QrcodeScanner.render(onScanSuccess);
+
+function simulerPaiement(){
+    if(total == 0){
+        alert("Panier vide");
+        return;
+    }
+
+    alert("Paiement Airtel Money simulé ✅");
+
+    sauvegarderVente();
+    genererFacture();
+
+    panier = [];
+    total = 0;
+    document.getElementById("liste").innerHTML = "";
+    document.getElementById("total").innerHTML = "Total : 0$";
+}
+
+function sauvegarderVente(){
+    let ventes = JSON.parse(localStorage.getItem("ventes")) || [];
+    ventes.push({
+        date: new Date(),
+        total: total,
+        produits: panier
+    });
+    localStorage.setItem("ventes", JSON.stringify(ventes));
+}
+
+function genererFacture(){
+    let contenu = "FACTURE ESPOIR SHOP\n\n";
+
+    panier.forEach(p => {
+        contenu += p.nom + " - " + p.prix + "$\n";
+    });
+
+    contenu += "\nTOTAL : " + total + "$";
+
+    let blob = new Blob([contenu], {type: "text/plain"});
+    let a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "facture.txt";
+    a.click();
+}
+
+</script>
+
+</body>
+</html>
